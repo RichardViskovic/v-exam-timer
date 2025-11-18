@@ -1,0 +1,524 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>Exam Timer</title>
+  <style>
+    :root {
+      --bg: #0b0f1a;
+      --card: #11182b;
+      --accent: #4fa3ff;
+      --accent-2: #8a7dff;
+      --text: #e7eefc;
+      --muted: #6b7390;
+      --danger: #ff6b6b;
+    }
+
+    * {
+      box-sizing: border-box;
+      margin: 0;
+      padding: 0;
+      font-family: 'Inter', system-ui, -apple-system, BlinkMacSystemFont, 'Segoe UI', sans-serif;
+    }
+
+    body {
+      background: radial-gradient(circle at 20% 20%, rgba(79, 163, 255, 0.14), transparent 35%),
+                  radial-gradient(circle at 80% 0%, rgba(138, 125, 255, 0.1), transparent 35%),
+                  var(--bg);
+      color: var(--text);
+      min-height: 100vh;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      padding: 32px;
+    }
+
+    .app {
+      width: min(1100px, 100%);
+      display: grid;
+      gap: 20px;
+    }
+
+    header {
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      gap: 14px;
+      flex-wrap: wrap;
+    }
+
+    h1 {
+      font-size: 28px;
+      font-weight: 700;
+      letter-spacing: -0.4px;
+    }
+
+    .controls {
+      background: var(--card);
+      border: 1px solid rgba(255, 255, 255, 0.06);
+      padding: 14px 16px;
+      border-radius: 14px;
+      display: flex;
+      align-items: center;
+      gap: 12px;
+      box-shadow: 0 12px 48px rgba(0, 0, 0, 0.35);
+    }
+
+    .field {
+      display: flex;
+      flex-direction: column;
+      gap: 6px;
+      font-size: 14px;
+      color: var(--muted);
+    }
+
+    .field label {
+      font-weight: 600;
+      letter-spacing: 0.2px;
+    }
+
+    .field input[type="time"] {
+      background: #0c1324;
+      color: var(--text);
+      border: 1px solid rgba(255, 255, 255, 0.08);
+      padding: 10px 12px;
+      border-radius: 10px;
+      font-size: 15px;
+      min-width: 120px;
+      outline: none;
+      transition: border 0.2s ease, box-shadow 0.2s ease;
+    }
+
+    .field input[type="time"]:focus {
+      border-color: var(--accent);
+      box-shadow: 0 0 0 4px rgba(79, 163, 255, 0.15);
+    }
+
+    button {
+      background: linear-gradient(135deg, var(--accent), var(--accent-2));
+      color: #0b0f1a;
+      border: none;
+      padding: 12px 16px;
+      border-radius: 12px;
+      font-weight: 700;
+      cursor: pointer;
+      transition: transform 0.15s ease, box-shadow 0.2s ease, filter 0.2s ease;
+      min-width: 160px;
+    }
+
+    button:hover {
+      transform: translateY(-1px);
+      box-shadow: 0 12px 35px rgba(79, 163, 255, 0.35);
+      filter: brightness(1.05);
+    }
+
+    button:active {
+      transform: translateY(0);
+      box-shadow: none;
+    }
+
+    .grid {
+      display: grid;
+      grid-template-columns: 1.1fr 0.9fr;
+      gap: 20px;
+    }
+
+    .card {
+      background: var(--card);
+      border: 1px solid rgba(255, 255, 255, 0.06);
+      border-radius: 16px;
+      padding: 24px;
+      box-shadow: 0 18px 60px rgba(0, 0, 0, 0.35);
+    }
+
+    .ring-wrap {
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      position: relative;
+      min-height: 360px;
+    }
+
+    .ring {
+      position: relative;
+      width: 280px;
+      height: 280px;
+    }
+
+    .ring svg {
+      transform: rotate(-90deg);
+      width: 100%;
+      height: 100%;
+    }
+
+    .ring .bg-circle {
+      stroke: rgba(255, 255, 255, 0.08);
+    }
+
+    .ring .progress-circle {
+      stroke-linecap: round;
+      transition: stroke-dashoffset 0.6s ease;
+      filter: drop-shadow(0 0 12px rgba(79, 163, 255, 0.45));
+    }
+
+    .ring .center {
+      position: absolute;
+      inset: 0;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      flex-direction: column;
+      text-align: center;
+      gap: 8px;
+    }
+
+    .time-remaining {
+      font-size: 42px;
+      font-weight: 700;
+      letter-spacing: -0.5px;
+    }
+
+    .status {
+      font-size: 15px;
+      color: var(--muted);
+      text-transform: uppercase;
+      letter-spacing: 1.5px;
+    }
+
+    .pill {
+      border-radius: 999px;
+      padding: 6px 12px;
+      background: rgba(79, 163, 255, 0.12);
+      color: var(--text);
+      font-weight: 600;
+      font-size: 13px;
+      text-transform: uppercase;
+      letter-spacing: 1px;
+    }
+
+    .timeline {
+      display: flex;
+      flex-direction: column;
+      gap: 12px;
+      height: 100%;
+    }
+
+    .timeline-header {
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      color: var(--muted);
+      font-size: 14px;
+    }
+
+    .timeline-body {
+      position: relative;
+      flex: 1;
+      min-height: 340px;
+      margin: 4px 0 8px;
+    }
+
+    .timeline-line {
+      position: absolute;
+      left: 36px;
+      top: 0;
+      bottom: 0;
+      width: 2px;
+      background: linear-gradient(to bottom, var(--accent), rgba(138, 125, 255, 0.2));
+    }
+
+    .timeline-marker {
+      position: absolute;
+      left: 26px;
+      width: 20px;
+      height: 20px;
+      border-radius: 50%;
+      border: 2px solid var(--accent);
+      background: #0c1324;
+    }
+
+    .marker-start { top: -4px; }
+    .marker-end { bottom: -4px; }
+
+    .timeline-label {
+      position: absolute;
+      left: 64px;
+      transform: translateY(-50%);
+      color: var(--text);
+      font-weight: 600;
+      background: rgba(12, 19, 36, 0.8);
+      padding: 6px 10px;
+      border-radius: 10px;
+      border: 1px solid rgba(255, 255, 255, 0.05);
+      box-shadow: 0 4px 20px rgba(0, 0, 0, 0.35);
+    }
+
+    .timeline-label.start {
+      top: 0;
+    }
+
+    .timeline-arrow {
+      position: absolute;
+      left: 18px;
+      display: flex;
+      align-items: center;
+      gap: 10px;
+      transform: translateY(-50%);
+      transition: top 0.5s ease;
+    }
+
+    .timeline-arrow .arrow {
+      width: 16px;
+      height: 16px;
+      border: 2px solid var(--text);
+      border-left: 0;
+      border-bottom: 0;
+      transform: rotate(45deg);
+    }
+
+    .timeline-current {
+      color: var(--text);
+      font-weight: 700;
+      font-size: 15px;
+      min-width: 110px;
+      padding: 6px 10px;
+      border-radius: 10px;
+      background: rgba(255, 255, 255, 0.04);
+      border: 1px solid rgba(255, 255, 255, 0.08);
+      text-align: center;
+    }
+
+    .bad-news {
+      color: var(--danger);
+      font-weight: 700;
+    }
+
+    @media (max-width: 960px) {
+      .grid {
+        grid-template-columns: 1fr;
+      }
+
+      .controls {
+        flex-direction: column;
+        align-items: flex-start;
+      }
+
+      .timeline-arrow {
+        left: 0;
+      }
+
+      .timeline-line {
+        left: 24px;
+      }
+
+      .timeline-marker {
+        left: 14px;
+      }
+
+      .timeline-label {
+        left: 52px;
+      }
+    }
+  </style>
+</head>
+<body>
+  <div class="app">
+    <header>
+      <h1>Exam Timer</h1>
+      <div class="controls">
+        <div class="field">
+          <label for="startTime">Start</label>
+          <input id="startTime" type="time" />
+        </div>
+        <div class="field">
+          <label for="endTime">Finish</label>
+          <input id="endTime" type="time" />
+        </div>
+        <button id="startBtn">Start Timer</button>
+      </div>
+    </header>
+
+    <div class="grid">
+      <div class="card">
+        <div class="ring-wrap">
+          <div class="ring">
+            <svg viewBox="0 0 240 240">
+              <circle class="bg-circle" cx="120" cy="120" r="108" stroke-width="20" fill="none"></circle>
+              <circle class="progress-circle" cx="120" cy="120" r="108" stroke-width="20" fill="none" stroke="url(#ringGradient)" stroke-dasharray="678" stroke-dashoffset="0"></circle>
+              <defs>
+                <linearGradient id="ringGradient" x1="0%" y1="0%" x2="100%" y2="100%">
+                  <stop offset="0%" stop-color="var(--accent)" />
+                  <stop offset="100%" stop-color="var(--accent-2)" />
+                </linearGradient>
+              </defs>
+            </svg>
+            <div class="center">
+              <div class="status" id="status">Ready</div>
+              <div class="time-remaining" id="timeRemaining">00:00:00</div>
+              <div class="pill" id="pillLabel">Set start and finish</div>
+            </div>
+          </div>
+        </div>
+      </div>
+
+      <div class="card">
+        <div class="timeline">
+          <div class="timeline-header">
+            <span>Schedule</span>
+            <span id="durationLabel">Duration: 00m</span>
+          </div>
+          <div class="timeline-body">
+            <div class="timeline-line"></div>
+            <div class="timeline-marker marker-start"></div>
+            <div class="timeline-marker marker-end"></div>
+            <div class="timeline-label start" id="startLabel">Start</div>
+            <div class="timeline-label" id="endLabel" style="bottom: 0; transform: translateY(50%);">Finish</div>
+            <div class="timeline-arrow" id="timelineArrow">
+              <div class="arrow"></div>
+              <div class="timeline-current" id="currentTimeLabel">--:--</div>
+            </div>
+          </div>
+        </div>
+      </div>
+    </div>
+  </div>
+
+  <script>
+    const radius = 108;
+    const circumference = 2 * Math.PI * radius;
+
+    const startInput = document.getElementById('startTime');
+    const endInput = document.getElementById('endTime');
+    const startBtn = document.getElementById('startBtn');
+    const statusEl = document.getElementById('status');
+    const timeRemainingEl = document.getElementById('timeRemaining');
+    const pillLabel = document.getElementById('pillLabel');
+    const durationLabel = document.getElementById('durationLabel');
+    const startLabel = document.getElementById('startLabel');
+    const endLabel = document.getElementById('endLabel');
+    const currentTimeLabel = document.getElementById('currentTimeLabel');
+    const timelineArrow = document.getElementById('timelineArrow');
+    const progressCircle = document.querySelector('.progress-circle');
+
+    let startTime;
+    let endTime;
+    let timerId;
+
+    progressCircle.style.strokeDasharray = String(circumference);
+
+    function pad(n) {
+      return String(n).padStart(2, '0');
+    }
+
+    function formatTime(date) {
+      return `${pad(date.getHours())}:${pad(date.getMinutes())}`;
+    }
+
+    function formatDuration(ms) {
+      const totalSec = Math.max(0, Math.floor(ms / 1000));
+      const h = Math.floor(totalSec / 3600);
+      const m = Math.floor((totalSec % 3600) / 60);
+      const s = totalSec % 60;
+      return `${pad(h)}:${pad(m)}:${pad(s)}`;
+    }
+
+    function setDefaultTimes() {
+      const now = new Date();
+      const defaultStart = new Date(now);
+      const defaultEnd = new Date(now.getTime() + 60 * 60 * 1000);
+
+      startInput.value = `${pad(defaultStart.getHours())}:${pad(defaultStart.getMinutes())}`;
+      endInput.value = `${pad(defaultEnd.getHours())}:${pad(defaultEnd.getMinutes())}`;
+    }
+
+    function applyTimes() {
+      if (!startInput.value || !endInput.value) {
+        pillLabel.textContent = 'Enter start and finish times';
+        pillLabel.classList.add('bad-news');
+        return false;
+      }
+
+      const today = new Date();
+      const [sh, sm] = startInput.value.split(':').map(Number);
+      const [eh, em] = endInput.value.split(':').map(Number);
+
+      const s = new Date(today);
+      s.setHours(sh, sm, 0, 0);
+      const e = new Date(today);
+      e.setHours(eh, em, 0, 0);
+
+      if (e <= s) {
+        pillLabel.textContent = 'Finish must be after start';
+        pillLabel.classList.add('bad-news');
+        return false;
+      }
+
+      startTime = s;
+      endTime = e;
+      const durationMs = endTime - startTime;
+      const durationMinutes = Math.round(durationMs / 60000);
+      durationLabel.textContent = `Duration: ${durationMinutes}m`;
+      startLabel.textContent = `Start ${formatTime(startTime)}`;
+      endLabel.textContent = `Finish ${formatTime(endTime)}`;
+      pillLabel.textContent = 'Timer set';
+      pillLabel.classList.remove('bad-news');
+      return true;
+    }
+
+    function updateTimeline(progress, now) {
+      const clamped = Math.min(Math.max(progress, 0), 1);
+      const timelineHeight = document.querySelector('.timeline-body').clientHeight;
+      const arrowOffset = clamped * timelineHeight;
+      timelineArrow.style.top = `${arrowOffset}px`;
+      currentTimeLabel.textContent = formatTime(now);
+    }
+
+    function updateRing(progress) {
+      const clamped = Math.min(Math.max(progress, 0), 1);
+      const offset = circumference * clamped;
+      progressCircle.style.strokeDashoffset = String(offset);
+    }
+
+    function tick() {
+      if (!startTime || !endTime) return;
+      const now = new Date();
+      const total = endTime - startTime;
+      const elapsed = now - startTime;
+      const remaining = endTime - now;
+      const progress = elapsed / total;
+
+      updateRing(progress);
+      updateTimeline(progress, now);
+
+      if (now < startTime) {
+        statusEl.textContent = 'Up next';
+        pillLabel.textContent = 'Starts in';
+        timeRemainingEl.textContent = formatDuration(startTime - now);
+      } else if (now >= endTime) {
+        statusEl.textContent = 'Finished';
+        pillLabel.textContent = 'Exam complete';
+        timeRemainingEl.textContent = '00:00:00';
+        clearInterval(timerId);
+      } else {
+        statusEl.textContent = 'In progress';
+        pillLabel.textContent = 'Keep going';
+        timeRemainingEl.textContent = formatDuration(remaining);
+      }
+    }
+
+    startBtn.addEventListener('click', () => {
+      if (!applyTimes()) return;
+      if (timerId) {
+        clearInterval(timerId);
+      }
+      tick();
+      timerId = setInterval(tick, 1000);
+    });
+
+    setDefaultTimes();
+    applyTimes();
+    tick();
+  </script>
+</body>
+</html>
